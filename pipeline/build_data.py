@@ -271,6 +271,25 @@ def load_gazetteer(r):
     return {str(g).strip()[-5:]: num(a) for g, a in zip(df[col(df, "^GEOID")], df[col(df, "ALAND_SQMI")])}
 
 
+# ---------------------------------------------------------------- Realtor.com listings by zip
+def load_realtor(r):
+    """Latest month: median listing price per sq ft and median listed home size, by zip."""
+    df = pd.read_csv(io.BytesIO(r.content), dtype=str)
+    zc, pc, sc = col(df, "^postal_code"), col(df, "price_per_square_f"), col(df, "^median_square_feet$")
+    mc = col(df, "month_date")
+    latest = df[mc].dropna().max()
+    df = df[df[mc] == latest]
+    out = {}
+    for z, p, sq in zip(df[zc], df[pc], df[sc]):
+        z = str(z).split(".")[0].zfill(5)
+        if num(p):
+            out[z] = (num(p), num(sq))
+    if len(out) < 3000:
+        raise ValueError(f"only {len(out)} zips")
+    LOG["realtor_month"] = latest
+    return out
+
+
 def med(vals):
     vals = [v for v in vals if v]
     return statistics.median(vals) if vals else None
@@ -307,9 +326,8 @@ def main():
     ndcp = {}  # dol.gov blocks automated downloads; childcare uses the national average x local service prices
 
 
-    redfin = {}  # Redfin zip files are not publicly downloadable from CI; price per sq ft is estimated in the page
-    gaz = first_ok("census_gazetteer", [f"https://www2.census.gov/geo/docs/maps-data/data/gazetteer/{y}_Gazetteer/{y}_Gaz_zcta_national.zip"
-                                        for y in (yr, yr - 1, yr - 2, 2020)], load_gazetteer) or {}
+    realtor = first_ok("realtor_listings", ["https://econdata.s3-us-west-2.amazonaws.com/Reports/Core/RDC_Inventory_Core_Metrics_Zip.csv"],
+                       load_realtor) or {}
     static = json.loads((STATIC / "states.json").read_text())
     nat_cc = static["childcare_national_infant_center"]
     rows, by_cbsa = [], {}
@@ -384,22 +402,22 @@ def main():
             cc = nat_cc * svc / 100
         pop = (za[3] if za else None) or 0
         # what the money buys: price per sq ft (Redfin), homes per square mile (Census)
-        rf = redfin.get(z)
+        rf = realtor.get(z)
         ppsf = rf[0] if rf else None
+        sqft = rf[1] if rf else None
         if rf:
             flags |= 64
-        units = za[4] if za and len(za) > 4 else None
-        dens = round(units / gaz[z]) if units and gaz.get(z) else None
+        sqft = round(sqft) if sqft else None
         lat, lon = num(g.lat), num(g.lon)
         row = [z, g.place, st, cf, cb if metro else "", round(lat, 3) if lat else None, round(lon, 3) if lon else None,
                int(pop)] + [round(x) for x in rent] + [round(x, -2) for x in home] + [round(pt * 100, 3), round(goods, 1),
-               round(svc, 1), round(cc, -1), flags, round(ppsf) if ppsf else None, dens]
+               round(svc, 1), round(cc, -1), flags, round(ppsf) if ppsf else None, sqft]
         rows.append(row)
         if metro and cb:
             by_cbsa.setdefault(cb, []).append(row)
 
     cols = ["zip", "place", "st", "cfips", "cbsa", "lat", "lon", "pop", "r0", "r1", "r2", "r3", "r4",
-            "h1", "h2", "h3", "h4", "h5", "ptax", "goods", "svc", "childcare", "flags", "ppsf", "density"]
+            "h1", "h2", "h3", "h4", "h5", "ptax", "goods", "svc", "childcare", "flags", "ppsf", "sqft"]
     # metros: population-weighted centroid, median of zips, principal city's county for local taxes
     metros = []
     for cb, rs in by_cbsa.items():
