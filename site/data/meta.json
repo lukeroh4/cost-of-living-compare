@@ -57,9 +57,9 @@
    "ok": true,
    "note": "https://apps.bea.gov/regional/zip/SARPP.zip"
   },
-  "census_gazetteer": {
+  "realtor_listings": {
    "ok": true,
-   "note": "https://www2.census.gov/geo/docs/maps-data/data/gazetteer/2026_Gazetteer/2026_Gaz_zcta_national.zip"
+   "note": "https://econdata.s3-us-west-2.amazonaws.com/Reports/Core/RDC_Inventory_Core_Metrics_Zip.csv"
   }
  },
  "zillow_month": {
@@ -76,6 +76,7 @@
   "metro": "2025",
   "state": "2025"
  },
+ "realtor_month": "202611",
  "counts": {
   "zips": 40976,
   "metros": 387
