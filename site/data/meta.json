@@ -42,8 +42,8 @@
    "note": "https://files.zillowstatic.com/research/public_csvs/zhvi/Zip_zhvi_bdrmcnt_5_uc_sfrcondo_tier_0.33_0.67_sm_sa_month.csv"
   },
   "census_acs": {
-   "ok": false,
-   "note": "ACS API failed"
+   "ok": true,
+   "note": "ACS 2024 5-year summary file, 33772 ZCTAs, 3222 counties"
   },
   "census_cbsa": {
    "ok": true,
@@ -60,6 +60,14 @@
   "dol_childcare": {
    "ok": false,
    "note": "all urls failed: https://www.dol.gov/sites/dolgov/files/WB/NDCP2022.xlsx, https://www.dol.gov/sites/dolgov/files/WB/NDCP/NDCP2022.xlsx, https://www.dol.gov/sites/dolgov/files/WB/NDCP/NDCP2018-2022.xlsx, https://www.dol.gov/sites/dolgov/files/WB/media/NDCP2022.xlsx"
+  },
+  "redfin_ppsf": {
+   "ok": false,
+   "note": "all urls failed: https://redfin-public-data.s3.us-west-2.amazonaws.com/redfin_market_tracker/zip_code_market_tracker.tsv000.gz"
+  },
+  "census_gazetteer": {
+   "ok": true,
+   "note": "https://www2.census.gov/geo/docs/maps-data/data/gazetteer/2026_Gazetteer/2026_Gaz_zcta_national.zip"
   }
  },
  "zillow_month": {
@@ -71,12 +79,13 @@
   "Zip_zhvi_bdrmcnt_4_uc_sfrcondo_tier_0.33_0.67_sm_sa_month.csv": "2026-10-31",
   "Zip_zhvi_bdrmcnt_5_uc_sfrcondo_tier_0.33_0.67_sm_sa_month.csv": "2026-10-31"
  },
+ "acs_year": 2024,
  "bea_year": {
   "metro": "2025",
   "state": "2025"
  },
  "counts": {
-  "zips": 27996,
-  "metros": 0
+  "zips": 40976,
+  "metros": 387
  }
 }
