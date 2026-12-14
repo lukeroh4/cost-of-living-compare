@@ -115,6 +115,7 @@ footer{color:var(--mute);font-size:14px}
 .tier.ok .tb i{background:var(--a)}.tier.ok{font-weight:600}
 .tier.you .tb i{background:var(--b)}.tier.you{border-top:1px solid var(--line);padding-top:8px}
 td small{color:var(--mute);display:block}
+.actd{border-top:0;margin-top:12px;padding-top:0}.actd summary{color:#fff;min-height:44px;display:flex;align-items:center}
 #load{font-size:14px;color:var(--hs);margin-top:10px}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:9em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:8.5em;margin-inline-start:-9em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.rk button{grid-template-columns:minmax(0,9em) minmax(0,1fr) 5.5em}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
@@ -151,10 +152,12 @@ td small{color:var(--mute);display:block}
     <div><label for="ks">Other kids (school age)</label><input id="ks" type="number" min="0" max="8" value="0"></div>
     <div class="wide"><label for="ccc">Your daycare cost per child per year (optional)</label><input id="ccc" inputmode="numeric"></div>
   </div>
-  <p class="note">Activities: enter how many of your kids do each one. Costs are typical yearly amounts per child, adjusted for local prices. Add your own below with your real cost.</p>
+  <details id="actd" class="actd"><summary>Kids' activities: AAU, lessons, camps and your own</summary>
+  <p class="note">Enter how many of your kids do each one. Costs are typical yearly amounts per child, adjusted for local prices. Add your own with your real cost.</p>
   <div class="acts" id="acts" style="margin-top:10px"></div>
   <div id="custs"></div>
   <button type="button" id="addc" style="margin-top:8px">Add your own activity or cost</button>
+  </details>
   </fieldset>
 </div></header>
 

@@ -429,6 +429,7 @@ async function getJSON(url,onBytes){
     if(!S.b.some(byId))S.b=[CITY.has('peachtreecityga')?'cpeachtreecityga':MET[1]?.id,CITY.has('alpharettaga')?'calpharettaga':MET[2]?.id].filter(Boolean);
     S.b=S.b.filter(byId);
     fill();bUI();htUI();actUI();shareUI();bind();load();
+    if(Object.values(S.acts).some(v=>+v>0)||S.cust.length)$('actd').open=true;
   }catch(e){$('load').textContent='Could not load the data: '+e.message;console.error(e)}
 })();
 }
