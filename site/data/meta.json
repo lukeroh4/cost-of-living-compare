@@ -57,14 +57,6 @@
    "ok": true,
    "note": "https://apps.bea.gov/regional/zip/SARPP.zip"
   },
-  "dol_childcare": {
-   "ok": false,
-   "note": "all urls failed: https://www.dol.gov/sites/dolgov/files/WB/NDCP2022.xlsx, https://www.dol.gov/sites/dolgov/files/WB/NDCP/NDCP2022.xlsx, https://www.dol.gov/sites/dolgov/files/WB/NDCP/NDCP2018-2022.xlsx, https://www.dol.gov/sites/dolgov/files/WB/media/NDCP2022.xlsx"
-  },
-  "redfin_ppsf": {
-   "ok": false,
-   "note": "all urls failed: https://redfin-public-data.s3.us-west-2.amazonaws.com/redfin_market_tracker/zip_code_market_tracker.tsv000.gz"
-  },
   "census_gazetteer": {
    "ok": true,
    "note": "https://www2.census.gov/geo/docs/maps-data/data/gazetteer/2026_Gazetteer/2026_Gaz_zcta_national.zip"
