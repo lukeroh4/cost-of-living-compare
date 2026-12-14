@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Cost of living compare</title>
-<meta name="claude:search" content="A cost of living calculator for every US zip code, city and metro. Enter an income, household, home type and places to see the salary that buys the same lifestyle elsewhere, with taxes, housing, childcare, kids' activities, groceries and gas side by side, a ranking of metros and a US map. Calm datasheet look with color theme choices.">
+<meta name="claude:search" content="A cost of living calculator for every US zip code, city and metro. Enter an income, household, home type and places to see the salary that buys the same lifestyle elsewhere, with taxes, housing, childcare, kids' activities, groceries and gas side by side, home size, sunny days, parks and beaches, a ranking of metros and a US map. Calm datasheet look with color theme choices.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
 <style>
@@ -106,6 +106,15 @@ footer{color:var(--mute);font-size:14px}
 .tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;padding:6px 9px;border-radius:6px;white-space:nowrap;transform:translate(-50%,-120%);display:none}
 .legend{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--mute);flex-wrap:wrap;margin-top:8px}
 .legend .g{height:10px;width:160px;border-radius:2px;background:linear-gradient(90deg,var(--a),var(--line),var(--hot))}
+.lead{font-size:clamp(19px,2.2vw,24px);line-height:1.35;margin:.2em 0 16px;font-family:"Space Grotesk",Inter,sans-serif;font-weight:500}
+.lead b{color:var(--a2)}
+.tiers{display:grid;gap:8px}
+.tier{display:grid;grid-template-columns:minmax(0,12em) minmax(0,1fr) 6.5em;gap:10px;align-items:center;font-size:14px}
+.tier>span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.tb{height:12px;background:var(--zone);border-radius:2px}.tb i{display:block;height:100%;border-radius:2px;background:var(--line)}
+.tier.ok .tb i{background:var(--a)}.tier.ok{font-weight:600}
+.tier.you .tb i{background:var(--b)}.tier.you{border-top:1px solid var(--line);padding-top:8px}
+td small{color:var(--mute);display:block}
 #load{font-size:14px;color:var(--hs);margin-top:10px}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:9em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:8.5em;margin-inline-start:-9em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.rk button{grid-template-columns:minmax(0,9em) minmax(0,1fr) 5.5em}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
@@ -116,7 +125,7 @@ footer{color:var(--mute);font-size:14px}
 <header class="band"><div class="wrap">
   <div class="top"><div><p style="margin:0 0 6px;font:600 18px/1.3 'Space Grotesk',Inter,sans-serif;color:var(--hs)">What's your salary worth somewhere else?</p><h1>How much do you need to live a similar life somewhere else?</h1></div>
   <div class="pal" id="pal" role="group" aria-label="Color theme">Colors <button type="button" data-p="teal" aria-label="Teal" style="background:#2f5d62"></button><button type="button" data-p="dusk" aria-label="Dusk" style="background:#4a4e69"></button><button type="button" data-p="clay" aria-label="Clay" style="background:#7a4e3c"></button><button type="button" data-p="blue" aria-label="Bright blue" style="background:#1240e0"></button></div></div>
-  <p>Enter what you earn where you live now, and the places you're thinking about. It works out the income that buys the same lifestyle there, after taxes, housing, childcare, groceries, gas and everything else. Works for any US zip code, city or metro area.</p>
+  <p>Enter what you earn where you live now, and the places you're thinking about. It works out the income that buys the same lifestyle there, after taxes, housing, childcare, groceries, gas and everything else, then shows what that money gets you in home size, weather and the outdoors. Works for any US zip code, city or metro area.</p>
   <p id="load">Loading data for every US zip code…</p>
   <form class="form" id="f" autocomplete="off">
     <div><label for="inc">Household income per year</label><input id="inc" inputmode="numeric" value="250,000"></div>
@@ -164,14 +173,26 @@ footer{color:var(--mute);font-size:14px}
   </div>
 </div></section>
 
-<section class="band zone"><div class="wrap">
+<section class="band zone"><div class="wrap cols">
+  <div>
+    <h2>What you get for the same money</h2>
+    <div id="getH"></div>
+  </div>
+  <div>
+    <h2>Life outside the house</h2>
+    <div class="scroll"><table class="stack" id="gt"></table></div>
+    <p class="sub" style="font-size:13px" id="gn"></p>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap">
   <h2 id="mh">Where your income goes further</h2>
   <p class="sub">Every metro area, colored by the salary you'd need there for the same life. Tap a dot to compare it.</p>
   <div class="mapbox"><svg id="map" viewBox="0 0 975 610" role="img" aria-label="US map of equivalent salaries by metro area"></svg><div class="tip" id="tip"></div></div>
   <div class="legend"><span id="lg0"></span><span class="g"></span><span id="lg1"></span></div>
 </div></section>
 
-<section class="band"><div class="wrap cols">
+<section class="band zone"><div class="wrap cols">
   <div>
     <h2 id="rh">Biggest metros, ranked</h2>
     <p class="sub">The salary you'd need in each for the same lifestyle. Tap one to compare it.</p>
@@ -191,7 +212,7 @@ footer{color:var(--mute);font-size:14px}
   </div>
 </div></section>
 
-<section class="band zone"><div class="wrap">
+<section class="band"><div class="wrap">
   <h2>How it works, and where the numbers come from</h2>
   <div class="cols">
     <div>
@@ -210,6 +231,10 @@ footer{color:var(--mute);font-size:14px}
         <li>Daycare: <a href="https://www.dol.gov/agencies/wb/topics/featured-childcare">Department of Labor National Database of Childcare Prices</a> by county, inflated to today; national average adjusted for local prices where missing.</li>
         <li>Kids' activities: typical national costs, rounded. Rec sports from the <a href="https://projectplay.org/news/2025/2/24/project-play-survey-family-spending-on-youth-sports-rises-46-over-five-years">Aspen Institute Project Play survey</a> (about $1,000 a year for a child's main sport); travel teams, lessons and camps are rough estimates <span class="est">est.</span></li>
         <li>Taxes: <a href="https://www.irs.gov/newsroom/irs-releases-tax-inflation-adjustments-for-tax-year-2026-including-amendments-from-the-one-big-beautiful-bill">IRS 2026</a>, <a href="https://taxfoundation.org/data/all/state/state-income-tax-rates-2026/">Tax Foundation 2026 state rates</a>, city and county wage tax rates <span class="est">est.</span></li>
+        <li>Home size: price per square foot estimated from Zillow values by bedroom count and typical home sizes (750 sq ft for 1 bed up to 3,200 for 5 beds) <span class="est">est.</span>; homes per square mile from Census housing counts and land area.</li>
+        <li>Weather: <a href="https://open-meteo.com/">Open-Meteo</a> historical daily data for the last 3 years. A sunny day has sunshine for at least 60% of daylight hours.</li>
+        <li>Parks, beaches, lakes, trails, golf and ski areas: <a href="https://www.openstreetmap.org/">OpenStreetMap</a> contributors.</li>
+        <li>California property tax uses at least 1.1% of the price, since a new buyer is assessed at the purchase price.</li>
         <li>Gas, electricity, sales tax and home insurance by state: AAA, EIA and Tax Foundation figures, entered by hand <span class="est">est.</span></li>
       </ul>
       <p id="asof" class="sub"></p>

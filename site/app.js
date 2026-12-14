@@ -113,7 +113,7 @@ const ACTS=[["rec","Rec league sport",1000,"Project Play survey avg"],["aau","AA
 const DEF={inc:250000,a:'',b:['',''],fs:'s',earners:1,split:60,own:false,ht:'r2',ca:0,cb:0,dp:20,rate:7.2,save:'n',kd:0,ks:0,ccc:0,acts:{},cust:[],sh:Object.fromEntries(CATS.map(c=>[c[0],c[2]]))};
 const S=JSON.parse(JSON.stringify(DEF));
 try{Object.assign(S,JSON.parse(localStorage.getItem('colc3')||'{}'))}catch(e){}
-let STT=null,NATL=null;
+let STT=null,NATL=null,AREAS={};
 
 const pmtF=r=>{const i=r/100/12,n=360;return i?i/(1-Math.pow(1+i,-n)):1/n};
 const ownPer=p=>(1-S.dp/100)*pmtF(S.rate)+p.pt/12+(STT.ins[p.st]||.45)/100/12+.01/12;
@@ -159,14 +159,14 @@ const usd=n=>'$'+Math.round(n).toLocaleString('en-US');
 const kf=n=>n>=1e6?'$'+(n/1e6).toFixed(2)+'M':'$'+Math.round(n/1000)+'k';
 const norm=s=>String(s).toLowerCase().replace(/[^a-z]/g,'');
 let ZIP=new Map(),CITY=new Map(),MET=[],METID=new Map(),CITYKEYS=[];
-function rec(c,r){const o={};c.forEach((k,i)=>o[k]=r[i]);return{id:'z'+o.zip,zip:o.zip,place:o.place,city:o.city||o.place,st:o.st,cfips:o.cfips,cbsa:o.cbsa,lat:o.lat,lon:o.lon,pop:o.pop,r:[o.r0,o.r1,o.r2,o.r3,o.r4],h:[o.h1,o.h2,o.h3,o.h4,o.h5],pt:o.ptax/100,goods:o.goods,svc:o.svc,cc:o.childcare,flags:o.flags,label:o.zip+' '+o.place+', '+o.st}}
+function rec(c,r){const o={};c.forEach((k,i)=>o[k]=r[i]);return{id:'z'+o.zip,zip:o.zip,place:o.place,city:o.city||o.place,st:o.st,cfips:o.cfips,cbsa:o.cbsa,lat:o.lat,lon:o.lon,pop:o.pop,r:[o.r0,o.r1,o.r2,o.r3,o.r4],h:[o.h1,o.h2,o.h3,o.h4,o.h5],pt:o.st==='CA'?Math.max(o.ptax/100,.011):o.ptax/100,goods:o.goods,svc:o.svc,cc:o.childcare,flags:o.flags,ppsf:o.ppsf,dens:o.density,label:o.zip+' '+o.place+', '+o.st}}
 const median=a=>{a=a.filter(x=>x!=null).sort((x,y)=>x-y);const m=a.length>>1;return a.length?(a.length%2?a[m]:(a[m-1]+a[m])/2):0};
 function cityRec(key){
   const zs=CITY.get(key);if(!zs)return null;if(zs.agg)return zs.agg;
   const f=k=>median(zs.map(z=>z[k])),cnt={};for(const z of zs)cnt[z.cfips]=(cnt[z.cfips]||0)+(z.pop||1);
   const cf=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a])[0],z0=zs[0];
   const r=[0,1,2,3,4].map(i=>median(zs.map(z=>z.r[i]))),h=[0,1,2,3,4].map(i=>median(zs.map(z=>z.h[i])));
-  zs.agg={id:'c'+key,place:z0.place,city:z0.place,st:z0.st,cfips:cf,cbsa:z0.cbsa,lat:f('lat'),lon:f('lon'),pop:zs.reduce((a,z)=>a+(z.pop||0),0),r,h,pt:f('pt'),goods:f('goods'),svc:f('svc'),cc:f('cc'),flags:zs.every(z=>z.flags&1)?zs[0].flags:zs[0].flags&~1,label:z0.place+', '+z0.st,n:zs.length};
+  zs.agg={id:'c'+key,place:z0.place,city:z0.place,st:z0.st,cfips:cf,cbsa:z0.cbsa,lat:f('lat'),lon:f('lon'),pop:zs.reduce((a,z)=>a+(z.pop||0),0),r,h,pt:f('pt'),goods:f('goods'),svc:f('svc'),cc:f('cc'),dens:f('dens')||null,ppsf:f('ppsf')||null,flags:zs.every(z=>z.flags&1)?zs[0].flags:zs[0].flags&~1,label:z0.place+', '+z0.st,n:zs.length};
   return zs.agg;
 }
 function byId(id){if(!id)return null;if(id[0]==='z')return ZIP.get(id.slice(1))||null;if(id[0]==='m')return METID.get(id)||null;if(id[0]==='c')return cityRec(id.slice(1));return null}
@@ -247,7 +247,7 @@ function render(){
   $('rows').innerHTML=rows.map(r=>`<div class="row"><div class="lab"><span>${r[0]}</span><span>${kf(r[1])} vs ${kf(r[2])}</span></div><div class="bar ba" style="width:${r[1]/mx*100}%"></div><div class="bar bb" style="width:${r[2]/mx*100}%"></div></div>`).join('');
   // metros
   const ms=MET.map(m=>({m,g:equiv(curA,m,A,null).g}));
-  drawRank(ms);drawMap(ms);
+  drawRank(ms);drawMap(ms);drawGet(curA,B);
   // table
   const fl=(p,b)=>(p.flags&b)?'':est;
   const ptxt=(p,w)=>usd(price(p,w))+((w==='a'?S.ca:S.cb)>0?' (yours)':fl(p,S.own?2:1));
@@ -291,6 +291,48 @@ function drawMap(ms){
   $('dots').innerHTML=pts.map(p=>`<circle data-m="${p.x.m.id}" data-g="${p.x.g}" cx="${p.xy[0].toFixed(1)}" cy="${p.xy[1].toFixed(1)}" r="${Math.max(3,Math.sqrt(p.x.m.pop)/280).toFixed(1)}" fill="${p.c}" class="${curB[focus]?.id===p.x.m.id?'sel':''}"><title>${esc(p.x.m.place)}: ${kf(p.x.g)}</title></circle>`).join('');
   $('lg0').textContent=`Cheaper: ${kf(S.inc*Math.exp(-ext))}`;$('lg1').textContent=`Pricier: ${kf(S.inc*Math.exp(ext))}`;
   $('mh').textContent=`Where ${kf(S.inc)} from ${curA.city} goes further`;
+}
+
+// ---------- what you get for the same money ----------
+const SZ=[750,1100,1700,2400,3200]; // typical sq ft for 1 to 5 bedrooms, est.
+const ppsfOf=p=>p.ppsf||median(p.h.map((h,i)=>h/SZ[i]));
+const densLabel=d=>d==null?'':d<300?'rural, lots of space':d<1200?'spread-out suburbs':d<3000?'typical suburbs':d<8000?'dense suburbs or city':'very dense city';
+const areaOf=p=>p.cbsa?AREAS[p.cbsa]:null;
+function drawGet(pa,pb){
+  const nA=pa.city||pa.place,nB=pb.city||pb.place;let h='';
+  if(!S.own){
+    const bud=monthly(pa,'a'),L=HT.rent,fits=L.filter(t=>pb.r[t[2]]<=bud),best=fits[fits.length-1];
+    h+=`<p class="lead">Your ${usd(bud)} a month for a ${htype()[1].toLowerCase()} in ${esc(nA)} `+(best?`rents a <b>${best[1].toLowerCase()}</b> in ${esc(nB)}, with ${usd(bud-pb.r[best[2]])} a month left over.`:`isn't enough for even a studio in ${esc(nB)}. The same home costs ${usd(price(pb,'b')-bud)} a month more there.`)+'</p>';
+    const mx=Math.max(bud,...L.map(t=>pb.r[t[2]]));
+    h+=`<div class="tiers">`+L.map(t=>{const v=pb.r[t[2]],ok=v<=bud;return`<div class="tier${ok?' ok':''}"><span>${t[1]}</span><span class="tb"><i style="width:${v/mx*100}%"></i></span><span>${usd(v)}${ok?' ✓':''}</span></div>`}).join('')+`<div class="tier you"><span>Your budget</span><span class="tb"><i style="width:${bud/mx*100}%"></i></span><span>${usd(bud)}</span></div></div>`;
+  }else{
+    const P=price(pa,'a'),fa=P/ppsfOf(pa),fb=P/ppsfOf(pb),L=HT.own,fits=L.filter(t=>pb.h[t[2]]<=P),best=fits[fits.length-1];
+    h+=`<p class="lead">The ${kf(P)} a ${htype()[1].toLowerCase()} costs in ${esc(nA)} buys about <b>${(Math.round(fb/100)*100).toLocaleString("en-US")} sq ft</b> in ${esc(nB)}, compared with about ${(Math.round(fa/100)*100).toLocaleString("en-US")} sq ft at home`+(best?`. That's a typical <b>${best[1].toLowerCase()}</b> there.`:'.')+`</p>`;
+    const mx=Math.max(P,...L.map(t=>pb.h[t[2]]));
+    h+=`<div class="tiers">`+L.map(t=>{const v=pb.h[t[2]],ok=v<=P;return`<div class="tier${ok?' ok':''}"><span>${t[1]}</span><span class="tb"><i style="width:${v/mx*100}%"></i></span><span>${kf(v)}${ok?' ✓':''}</span></div>`}).join('')+`<div class="tier you"><span>Your budget</span><span class="tb"><i style="width:${P/mx*100}%"></i></span><span>${kf(P)}</span></div></div>`;
+  }
+  $('getH').innerHTML=h;
+  const aA=areaOf(pa),aB=areaOf(pb),nm=(a,k,f=x=>x)=>a&&a[k]!=null?f(a[k]):'–';
+  const deg=x=>x+'°F',yes=x=>x>0?'Yes':'No';
+  const rows=[
+    ["Homes per square mile",pa.dens!=null?Math.round(pa.dens).toLocaleString('en-US')+` <small>${densLabel(pa.dens)}</small>`:'–',pb.dens!=null?Math.round(pb.dens).toLocaleString('en-US')+` <small>${densLabel(pb.dens)}</small>`:'–'],
+    ["Price per sq ft"+(pa.ppsf&&pb.ppsf?'':' (est.)'),usd(ppsfOf(pa)),usd(ppsfOf(pb))],
+    ["Sunny days a year",nm(aA,'sunny'),nm(aB,'sunny')],
+    ["Rainy days a year",nm(aA,'rainy'),nm(aB,'rainy')],
+    ["Snowy days a year",nm(aA,'snowy'),nm(aB,'snowy')],
+    ["Days over 90°F",nm(aA,'hot'),nm(aB,'hot')],
+    ["July average high",nm(aA,'julHi',deg),nm(aB,'julHi',deg)],
+    ["January average low",nm(aA,'janLo',deg),nm(aB,'janLo',deg)],
+    ["Parks within 25 miles",nm(aA,'parks',x=>x.toLocaleString('en-US')),nm(aB,'parks',x=>x.toLocaleString('en-US'))],
+    ["Beaches within 25 miles",nm(aA,'beaches'),nm(aB,'beaches')],
+    ["Ocean coast within 25 miles",nm(aA,'coast',yes),nm(aB,'coast',yes)],
+    ["Named lakes within 25 miles",nm(aA,'lakes'),nm(aB,'lakes')],
+    ["Hiking trails within 25 miles",nm(aA,'trails'),nm(aB,'trails')],
+    ["Golf courses within 25 miles",nm(aA,'golf'),nm(aB,'golf')],
+    ["Ski areas within 60 miles",nm(aA,'ski'),nm(aB,'ski')]
+  ];
+  $('gt').innerHTML=`<thead><tr><th></th><th class="num">${esc(nA)}</th><th class="num">${esc(nB)}</th></tr></thead><tbody>`+rows.map(r=>`<tr><td>${r[0]}</td><td class="num">${r[1]}</td><td class="num">${r[2]}</td></tr>`).join('')+'</tbody>';
+  $('gn').textContent=(aA&&aB)?`Weather is the average of ${aB.years||'recent years'} from Open-Meteo. Outdoor counts are from OpenStreetMap around the center of each metro area, so they describe the wider region, not one zip.`:'Weather and outdoor numbers are only available for metro areas, and the yearly download may still be filling in.';
 }
 // ---------- share link in the page address ----------
 function enc(id){return id||'x'}
@@ -372,10 +414,10 @@ async function getJSON(url,onBytes){
 }
 (async()=>{
   try{
-    const [z,m,st,meta,geo]=await Promise.all([
+    const [z,m,st,meta,geo,ar]=await Promise.all([
       getJSON('data/zips.json',n=>{$('load').textContent=`Loading data for every US zip code… ${(n/1048576).toFixed(1)} MB`}),
-      getJSON('data/metros.json'),getJSON('data/states.json'),getJSON('data/meta.json').catch(()=>null),getJSON('data/states-albers-10m.json').catch(()=>null)]);
-    STT=st;NATL=st.national;GEO=geo;
+      getJSON('data/metros.json'),getJSON('data/states.json'),getJSON('data/meta.json').catch(()=>null),getJSON('data/states-albers-10m.json').catch(()=>null),getJSON('data/areas.json').catch(()=>({}))]);
+    STT=st;NATL=st.national;GEO=geo;AREAS=ar||{};
     for(const r of z.rows){const o=rec(z.cols,r);ZIP.set(o.zip,o);const k=norm(o.place)+o.st.toLowerCase();if(!CITY.has(k))CITY.set(k,[]);CITY.get(k).push(o)}
     CITYKEYS=[...CITY.keys()];
     MET=m.rows.map(r=>{const o=rec(m.cols,r);o.id=r[0];o.label=o.place;return o});
