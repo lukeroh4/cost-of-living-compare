@@ -17,7 +17,8 @@ import requests
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "site" / "data"
 UA = {"User-Agent": "cost-of-living-compare area build (github actions)"}
-OVERPASS = ["https://overpass-api.de/api/interpreter", "https://overpass.private.coffee/api/interpreter"]
+OVERPASS = ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter",
+            "https://overpass.private.coffee/api/interpreter"]
 R = 40234  # 25 miles in meters
 
 AMEN = [  # key, overpass selector, radius
@@ -32,23 +33,26 @@ AMEN = [  # key, overpass selector, radius
 
 
 def overpass(lat, lon):
-    q = "[out:json][timeout:180];" + "".join(f"{sel}(around:{rad},{lat},{lon});out count;" for _, sel, rad in AMEN)
-    for attempt in range(2):
-        url = OVERPASS[attempt % len(OVERPASS)]
-        try:
-            r = requests.post(url, data={"data": q}, headers=UA, timeout=90)
-            if r.status_code in (429, 504):
-                time.sleep(30 * (attempt + 1))
-                continue
-            r.raise_for_status()
-            counts = [int(e["tags"]["total"]) for e in r.json()["elements"] if e.get("type") == "count"]
-            if len(counts) != len(AMEN):
-                raise ValueError(f"got {len(counts)} counts")
-            return {k: c for (k, _, _), c in zip(AMEN, counts)}
-        except Exception as e:  # noqa: BLE001
-            print(f"    overpass {url} failed: {e}", flush=True)
-            time.sleep(15)
-    return None
+    """One small count query per amenity: big combined queries time out for large metros."""
+    out = {}
+    for i, (k, sel, rad) in enumerate(AMEN):
+        q = f"[out:json][timeout:90];{sel}(around:{rad},{lat},{lon});out count;"
+        for attempt in range(3):
+            url = OVERPASS[(i + attempt) % len(OVERPASS)]
+            try:
+                r = requests.post(url, data={"data": q}, headers=UA, timeout=120)
+                if r.status_code in (429, 502, 503, 504):
+                    raise ValueError(f"HTTP {r.status_code}")
+                r.raise_for_status()
+                out[k] = int(next(e for e in r.json()["elements"] if e.get("type") == "count")["tags"]["total"])
+                break
+            except Exception as e:  # noqa: BLE001
+                print(f"    overpass {k} {url} failed: {e}", flush=True)
+                time.sleep(10 * (attempt + 1))
+        else:
+            return None
+        time.sleep(1)
+    return out
 
 
 def weather(lat, lon):
@@ -59,7 +63,7 @@ def weather(lat, lon):
            "&temperature_unit=fahrenheit&precipitation_unit=inch&timezone=auto")
     for attempt in range(4):
         try:
-            r = requests.get(url, headers=UA, timeout=120)
+            r = requests.get(url, headers=UA, timeout=240)
             if r.status_code == 429:
                 time.sleep(60 * (attempt + 1))
                 continue
