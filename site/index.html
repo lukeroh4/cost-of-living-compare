@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cost of living compare</title>
+<meta name="claude:search" content="A cost of living calculator for every US zip code, city and metro. Enter an income, household, home type and places to see the salary that buys the same lifestyle elsewhere, with taxes, housing, childcare, kids' activities, groceries and gas side by side, a ranking of metros and a US map. Calm datasheet look with color theme choices.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b0f10);--ink:light-dark(#0b0d12,#eef1f3);--mute:light-dark(#545a6a,#9aa5ab);--b:light-dark(#0b0d12,#d9dee2);--warn:light-dark(#9a4a00,#ffb36b);--hot:light-dark(#b4532a,#ef9a6e)}
+:root{--line:light-dark(#d9dfde,#2a3333);--h:#2f5d62;--hb:#24494d;--hs:#d8e6e3;--hl:#8fb8b5;--a:#3d8088;--a2:light-dark(#2f6f75,#86c4c8);--zone:light-dark(#eef4f3,#121c1d)}
+[data-pal=dusk]{--line:light-dark(#dcdce6,#2b2b3a);--h:#4a4e69;--hb:#3a3d54;--hs:#e3e2ee;--hl:#9a9dc0;--a:#6b6f9a;--a2:light-dark(#4f5380,#b3b6e0);--zone:light-dark(#f1f1f6,#15151f)}
+[data-pal=clay]{--line:light-dark(#e6d9d1,#3a2c26);--h:#7a4e3c;--hb:#613d2f;--hs:#f1e1d8;--hl:#c99a84;--a:#b0704f;--a2:light-dark(#95573a,#e3a888);--zone:light-dark(#f8f1ec,#1d1512);--hot:light-dark(#3d6f86,#8cc3dc)}
+[data-pal=blue]{--line:light-dark(#d5dbef,#262e48);--h:#1240e0;--hb:#0b2aa3;--hs:#dfe6ff;--hl:#6f8dff;--a:#1240e0;--a2:light-dark(#1240e0,#6f8dff);--zone:light-dark(#eef2ff,#141a2e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.big{font-family:"Space Grotesk",Inter,system-ui,sans-serif;font-weight:600;line-height:1.05;margin:0}
+.band{padding-block:clamp(22px,3.5vw,48px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header.band{background:var(--h);color:#fff;padding-block:clamp(18px,2.5vw,30px)}
+header h1{font-size:clamp(28px,4.4vw,44px)}
+header p{margin:.4em 0 0;max-width:64ch;color:var(--hs)}
+.top{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;flex-wrap:wrap}
+.pal{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--hs)}
+.pal button{width:34px;min-height:34px;padding:0;border-radius:50%;border:2px solid var(--hs)}
+.pal button[aria-pressed=true]{outline:3px solid #fff;outline-offset:2px}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:14px;margin-top:18px}
+@media(min-width:760px){.wide{grid-column:span 2}}
+fieldset{border:0;padding:0;margin:0}
+.group{border-top:1px solid var(--hl);margin-top:18px;padding-top:4px}
+.group legend{font-weight:600;color:#fff;padding:0;margin-top:12px;font-size:15px}
+label{display:block;font-size:14px;font-weight:500;margin-bottom:4px}
+header label{color:var(--hs)}
+input,select,button{font:inherit;font-size:16px;min-height:44px;border-radius:8px}
+input,select{width:100%;padding:8px 10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+header input,header select{border-color:#fff;background:#fff;color:#0b0d12}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid #ffb400;outline-offset:2px}
+button{cursor:pointer;border:1px solid var(--line);background:var(--zone);color:var(--ink);padding:8px 14px}
+header button{background:var(--hb);color:#fff;border-color:var(--hl)}
+.seg{display:flex;gap:6px}.seg button{flex:1;padding-inline:6px}
+.seg button[aria-pressed=true]{background:#fff;color:var(--h);font-weight:600}
+.hint{font-size:13px;color:#ffe3a6;margin:4px 0 0;min-height:1em}
+.note{font-size:13px;color:var(--hs);margin:6px 0 0}
+.sug{position:relative}
+.sug ul{position:absolute;z-index:5;left:0;right:0;top:100%;margin:2px 0 0;padding:4px;list-style:none;background:#fff;color:#0b0d12;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.25);max-height:320px;overflow:auto}
+.sug li{padding:9px 10px;border-radius:6px;cursor:pointer;font-size:15px}
+.sug li[aria-selected=true],.sug li:hover{background:#e8eef0}
+.sug li small{color:#5a6066;margin-left:6px}
+.bs{display:grid;gap:8px}
+.brow{display:flex;gap:6px}.brow .sug{flex:1}.brow button{flex:none;width:44px;padding:0}
+.acts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:10px 14px}
+.act{display:flex;gap:8px;align-items:end}.act div{flex:1}.act input{width:4.2em;flex:none}
+.act label span{display:block;font-weight:400;font-size:13px;color:var(--hs)}
+.cust{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) 44px;gap:6px;margin-top:6px}
+.result{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:start}
+@media(max-width:820px){.result{grid-template-columns:minmax(0,1fr)}}
+.verdict{font-size:clamp(22px,2.8vw,32px);line-height:1.2;font-family:"Space Grotesk",Inter,sans-serif;font-weight:500;margin:0}
+.verdict b{color:var(--a2);font-weight:600}
+.big{font-size:clamp(44px,7vw,76px);color:var(--a2);margin:.15em 0}
+.sub{color:var(--mute);margin:.3em 0 0}
+.figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:2px solid var(--ink);margin-top:22px}
+.figs div{padding:10px 12px 10px 0;border-right:1px solid var(--line)}.figs div:last-child{border:0}
+.figs span{display:block;font-size:13px;color:var(--mute)}.figs strong{font-family:"Space Grotesk",sans-serif;font-size:clamp(18px,2.4vw,24px)}
+.others{margin-top:22px}
+.others h3{font-size:18px;margin-bottom:6px}
+.key{display:flex;gap:18px;flex-wrap:wrap;font-size:14px;margin-bottom:10px}
+.key i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.rows{display:grid;gap:12px}
+.row .lab{display:flex;justify-content:space-between;gap:8px;font-size:14px}
+.row .lab span:last-child{color:var(--mute);white-space:nowrap}
+.bar{height:11px;border-radius:2px;margin-top:3px}
+.ba{background:var(--a)}.bb{background:var(--b)}
+.zone{background:var(--zone)}
+h2{font-size:clamp(24px,3vw,32px);margin-bottom:6px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:clamp(20px,4vw,48px)}
+.rk{display:grid;gap:4px;margin-top:14px}
+.rk button{display:grid;grid-template-columns:minmax(0,13em) minmax(0,1fr) 6.5em;gap:10px;align-items:center;background:none;border:0;border-radius:4px;padding:3px 4px;min-height:32px;text-align:left;font-size:14px}
+.rk button:hover{background:var(--zone)}
+.zone .rk button:hover{background:var(--bg)}
+.rk .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rk .v{text-align:right;font-variant-numeric:tabular-nums}
+.rk .t{height:12px;background:var(--line);border-radius:2px}
+.rk .on .t{background:var(--a)}.rk .home .t{background:var(--b)}
+.rk .on,.rk .home{font-weight:600}
+.more{margin-top:8px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600}td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+.est{color:var(--warn);font-size:12px;font-weight:600;margin-left:4px;white-space:nowrap}
+.scroll{overflow-x:auto}
+.shares{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px;margin-top:10px}
+.tot{font-size:14px;margin-top:8px}
+details{border-top:1px solid var(--line);padding-top:10px;margin-top:14px}
+summary{cursor:pointer;font-weight:600;min-height:32px}
+ul.src{padding-left:1.1em}ul.src li{margin:.3em 0}
+a{color:var(--a2)}
+footer{color:var(--mute);font-size:14px}
+#map{width:100%;height:auto;display:block}
+#map .land{fill:var(--zone);stroke:var(--line);stroke-width:1}
+#map circle{stroke:var(--bg);stroke-width:1;cursor:pointer}
+#map circle.sel{stroke:var(--ink);stroke-width:2.5}
+.mapbox{position:relative}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;padding:6px 9px;border-radius:6px;white-space:nowrap;transform:translate(-50%,-120%);display:none}
+.legend{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--mute);flex-wrap:wrap;margin-top:8px}
+.legend .g{height:10px;width:160px;border-radius:2px;background:linear-gradient(90deg,var(--a),var(--line),var(--hot))}
+#load{font-size:14px;color:var(--hs);margin-top:10px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:9em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:8.5em;margin-inline-start:-9em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.rk button{grid-template-columns:minmax(0,9em) minmax(0,1fr) 5.5em}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <div class="top"><h1>What's your salary worth somewhere else?</h1>
+  <div class="pal" id="pal" role="group" aria-label="Color theme">Colors <button type="button" data-p="teal" aria-label="Teal" style="background:#2f5d62"></button><button type="button" data-p="dusk" aria-label="Dusk" style="background:#4a4e69"></button><button type="button" data-p="clay" aria-label="Clay" style="background:#7a4e3c"></button><button type="button" data-p="blue" aria-label="Bright blue" style="background:#1240e0"></button></div></div>
+  <p>Enter what you earn where you live now, and the places you're thinking about. It works out the income that buys the same lifestyle there, after taxes, housing, childcare, groceries, gas and everything else. Works for any US zip code, city or metro area.</p>
+  <p id="load">Loading data for every US zip code…</p>
+  <form class="form" id="f" autocomplete="off">
+    <div><label for="inc">Household income per year</label><input id="inc" inputmode="numeric" value="250,000"></div>
+    <div class="wide"><label for="pa">Where you live now</label><div class="sug"><input id="pa" placeholder="Zip, city or metro" role="combobox" aria-expanded="false" aria-autocomplete="list"></div><p class="hint" id="ha"></p></div>
+    <div class="wide"><label for="pb0">Places to compare</label><div class="bs" id="bs"></div><button type="button" id="addb" style="margin-top:8px">Add another place</button></div>
+    <div><label for="fs">Tax filing</label><select id="fs"><option value="s">Single</option><option value="m">Married, filing jointly</option></select></div>
+    <div id="ew"><label id="el">Earners</label><div class="seg" role="group" aria-labelledby="el"><button type="button" id="e1" aria-pressed="true">One</button><button type="button" id="e2" aria-pressed="false">Two</button></div></div>
+    <div id="spw"><label for="sp">First earner's share %</label><input id="sp" inputmode="numeric" value="60"></div>
+  </form>
+  <fieldset class="group"><legend>Home</legend>
+  <div class="form" style="margin-top:8px">
+    <div><label id="hl">Rent or own</label><div class="seg" role="group" aria-labelledby="hl"><button type="button" id="mr" aria-pressed="true">Rent</button><button type="button" id="mo" aria-pressed="false">Own</button></div></div>
+    <div><label for="ht">Home type</label><select id="ht"></select></div>
+    <div><label for="ca" id="cal">Monthly rent now (optional)</label><input id="ca" inputmode="numeric"></div>
+    <div><label for="cb" id="cbl">Monthly rent there (optional)</label><input id="cb" inputmode="numeric"></div>
+    <div id="dpw"><label for="dp">Down payment %</label><input id="dp" inputmode="decimal" value="20"></div>
+    <div id="rtw"><label for="rate">Mortgage rate %</label><input id="rate" inputmode="decimal" value="7.2"></div>
+  </div>
+  <p class="hint" id="hh"></p></fieldset>
+  <fieldset class="group"><legend>Kids</legend>
+  <div class="form" style="margin-top:8px">
+    <div><label for="kd">Kids in daycare (under 5)</label><input id="kd" type="number" min="0" max="6" value="0"></div>
+    <div><label for="ks">Other kids (school age)</label><input id="ks" type="number" min="0" max="8" value="0"></div>
+    <div class="wide"><label for="ccc">Your daycare cost per child per year (optional)</label><input id="ccc" inputmode="numeric"></div>
+  </div>
+  <p class="note">Activities: enter how many of your kids do each one. Costs are typical yearly amounts per child, adjusted for local prices. Add your own below with your real cost.</p>
+  <div class="acts" id="acts" style="margin-top:10px"></div>
+  <div id="custs"></div>
+  <button type="button" id="addc" style="margin-top:8px">Add your own activity or cost</button>
+  </fieldset>
+</div></header>
+
+<section class="band"><div class="wrap result">
+  <div>
+    <p class="verdict" id="vd"></p>
+    <p class="big" id="eq"></p>
+    <p class="sub" id="vs"></p>
+    <div class="figs" id="figs"></div>
+    <div class="others" id="ow"><h3>All the places you're comparing</h3><div class="rk" id="ol"></div></div>
+  </div>
+  <div>
+    <div class="key"><span><i class="ba"></i><span id="ka"></span></span><span><i class="bb"></i><span id="kb"></span></span></div>
+    <div class="rows" id="rows"></div>
+    <p class="sub" style="font-size:13px">Yearly dollars. The other place gets the same lifestyle, so each line is your current spending re-priced there.</p>
+  </div>
+</div></section>
+
+<section class="band zone"><div class="wrap">
+  <h2 id="mh">Where your income goes further</h2>
+  <p class="sub">Every metro area, colored by the salary you'd need there for the same life. Tap a dot to compare it.</p>
+  <div class="mapbox"><svg id="map" viewBox="0 0 975 610" role="img" aria-label="US map of equivalent salaries by metro area"></svg><div class="tip" id="tip"></div></div>
+  <div class="legend"><span id="lg0"></span><span class="g"></span><span id="lg1"></span></div>
+</div></section>
+
+<section class="band"><div class="wrap cols">
+  <div>
+    <h2 id="rh">Biggest metros, ranked</h2>
+    <p class="sub">The salary you'd need in each for the same lifestyle. Tap one to compare it.</p>
+    <div class="rk" id="rk"></div>
+    <button type="button" class="more" id="rkm">Show all big metros</button>
+  </div>
+  <div>
+    <h2>Taxes and costs side by side</h2>
+    <div class="scroll"><table class="stack" id="dt"></table></div>
+    <p class="sub" style="font-size:13px"><span class="est">est.</span> marks a number that's estimated or a wider-area average rather than measured for that exact place. The notes below say how each one is made.</p>
+    <h3 style="margin-top:22px;font-size:20px">How you spend the rest</h3>
+    <p class="sub">After housing, childcare and kids' activities, these split the rest of your take-home pay. Change them to match your life.</p>
+    <div class="shares" id="sh"></div>
+    <div class="tot" id="tt"></div>
+    <div class="shares"><div><label for="sv">Savings priced</label><select id="sv"><option value="n">Same everywhere</option><option value="l">Like local spending</option></select></div></div>
+    <button type="button" id="rs" style="margin-top:12px">Reset to defaults</button>
+  </div>
+</div></section>
+
+<section class="band zone"><div class="wrap">
+  <h2>How it works, and where the numbers come from</h2>
+  <div class="cols">
+    <div>
+      <p>1. It works out your take-home pay where you live now: federal income tax (2026 brackets, standard or itemized deduction with the $40,400 SALT cap, $2,200 child tax credit), Social Security and Medicare for each earner, state income tax with 2026 rates and dependent exemptions, local income taxes, and California's SDI payroll tax.</p>
+      <p>2. It takes out the home you picked, daycare and kids' activities, then splits the rest using the percentages you can edit.</p>
+      <p>3. It prices the same home, daycare and activities in the other place, and re-prices everything else using local price levels, sales tax, gas and electricity.</p>
+      <p>4. It finds the salary in the other place whose take-home pay covers all of that after that place's taxes.</p>
+      <p><strong>Simplified:</strong> wages only; all kids count for the child tax credit; local income taxes are matched by city or county name, so a zip that crosses a city line may be off; some state phase-outs are skipped. Your comparison is saved in the page address, so sharing the page link shares your comparison.</p>
+    </div>
+    <div>
+      <ul class="src" id="srcs">
+        <li>Rents by bedroom count: <a href="https://www.huduser.gov/portal/datasets/fmr/smallarea/index.html">HUD Small Area Fair Market Rents</a>, scaled to typical market rent with <a href="https://www.zillow.com/research/data/">Zillow's rent index (ZORI)</a> where Zillow covers the zip. Where it doesn't, HUD's figure is raised 12% (HUD measures the cheaper 40th percentile).</li>
+        <li>Home values by bedroom count: <a href="https://www.zillow.com/research/data/">Zillow Home Value Index</a> by zip; Census median value where Zillow has none.</li>
+        <li>Property tax rate: Census American Community Survey, median taxes paid divided by median home value, by zip (county where the zip is small).</li>
+        <li>Price levels for goods and services: <a href="https://bea.gov/products/regional-price-parities-state-and-metro-area">BEA Regional Price Parities</a> by metro area, state level outside metros.</li>
+        <li>Daycare: <a href="https://www.dol.gov/agencies/wb/topics/featured-childcare">Department of Labor National Database of Childcare Prices</a> by county, inflated to today; national average adjusted for local prices where missing.</li>
+        <li>Kids' activities: typical national costs, rounded. Rec sports from the <a href="https://projectplay.org/news/2025/2/24/project-play-survey-family-spending-on-youth-sports-rises-46-over-five-years">Aspen Institute Project Play survey</a> (about $1,000 a year for a child's main sport); travel teams, lessons and camps are rough estimates <span class="est">est.</span></li>
+        <li>Taxes: <a href="https://www.irs.gov/newsroom/irs-releases-tax-inflation-adjustments-for-tax-year-2026-including-amendments-from-the-one-big-beautiful-bill">IRS 2026</a>, <a href="https://taxfoundation.org/data/all/state/state-income-tax-rates-2026/">Tax Foundation 2026 state rates</a>, city and county wage tax rates <span class="est">est.</span></li>
+        <li>Gas, electricity, sales tax and home insurance by state: AAA, EIA and Tax Foundation figures, entered by hand <span class="est">est.</span></li>
+      </ul>
+      <p id="asof" class="sub"></p>
+    </div>
+  </div>
+  <footer><p>A planning estimate, not tax or financial advice.</p></footer>
+</div></section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/topojson/3.0.2/topojson.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
