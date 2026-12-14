@@ -134,32 +134,38 @@ ZBASE = "https://files.zillowstatic.com/research/public_csvs"
 
 
 # ---------------------------------------------------------------- Census ACS
-def acs(geo, year):
-    url = (f"https://api.census.gov/data/{year}/acs/acs5?get=B25077_001E,B25103_001E,B25064_001E,B01003_001E"
-           f"&for={geo}")
-    r = get(url)
-    try:
-        rows = r.json()
-    except Exception:
-        raise ValueError(f"census said: {r.status_code} {r.text[:300]!r}")
-    hdr = rows[0]
-    return hdr, rows[1:]
+SF = "https://www2.census.gov/programs-surveys/acs/summary_file/{y}/table-based-SF/data/5YRData/acsdt5y{y}-{t}.dat"
+
+
+def acs_table(year, table):
+    """ACS 5-year table-based summary file: every geography, no API key needed."""
+    r = get(SF.format(y=year, t=table))
+    df = pd.read_csv(io.BytesIO(r.content), sep="|", dtype=str, usecols=lambda c: c == "GEO_ID" or c.endswith("_E001"))
+    vc = [c for c in df.columns if c.endswith("_E001")][0]
+    z, c = {}, {}
+    for g, v in zip(df["GEO_ID"], df[vc]):
+        g = str(g)
+        if g.startswith("860Z200US"):
+            z[g[-5:]] = num(v)
+        elif g.startswith("0500000US"):
+            c[g[-5:]] = num(v)
+    return z, c
 
 
 def load_acs():
+    """Returns {zcta: [median value, median RE taxes, median gross rent, population, housing units]}, same for counties."""
+    tables = ["b25077", "b25103", "b25064", "b01003", "b25001"]
     for year in (2024, 2023, 2022):
         try:
-            hdr, rows = acs("zip%20code%20tabulation%20area:*", year)
-            zi = hdr.index("zip code tabulation area")
-            z = {r[zi]: [num(r[0]), num(r[1]), num(r[2]), num(r[3])] for r in rows}
-            hdr, rows = acs("county:*", year)
-            c = {r[hdr.index("state")] + r[hdr.index("county")]: [num(r[0]), num(r[1]), num(r[2]), num(r[3])] for r in rows}
-            log("census_acs", True, f"ACS {year} 5-year, {len(z)} ZCTAs, {len(c)} counties")
+            parts = [acs_table(year, t) for t in tables]
+            z = {k: [p[0].get(k) for p in parts] for k in parts[0][0]}
+            c = {k: [p[1].get(k) for p in parts] for k in parts[0][1]}
+            log("census_acs", True, f"ACS {year} 5-year summary file, {len(z)} ZCTAs, {len(c)} counties")
             LOG["acs_year"] = year
             return z, c
         except Exception as e:  # noqa: BLE001
             print(f"  acs {year} failed: {e}", flush=True)
-    log("census_acs", False, "ACS API failed")
+    log("census_acs", False, "ACS summary files failed")
     return {}, {}
 
 
@@ -232,6 +238,39 @@ def load_ndcp(r):
     return out
 
 
+# ---------------------------------------------------------------- Redfin price per sq ft
+def load_redfin(r):
+    """Latest 90-day median sale price and price per sq ft by zip, all residential."""
+    out, latest = {}, ""
+    rdr = pd.read_csv(io.BytesIO(r.content), sep="\t", compression="gzip", dtype=str, chunksize=200000,
+                      usecols=lambda c: c.upper() in {"PERIOD_END", "PERIOD_DURATION", "REGION", "PROPERTY_TYPE",
+                                                      "MEDIAN_SALE_PRICE", "MEDIAN_PPSF"})
+    for ch in rdr:
+        ch.columns = [c.upper() for c in ch.columns]
+        ch = ch[(ch.PROPERTY_TYPE == "All Residential") & (ch.PERIOD_DURATION == "90")]
+        for pe, rg, ps, pr in zip(ch.PERIOD_END, ch.REGION, ch.MEDIAN_PPSF, ch.MEDIAN_SALE_PRICE):
+            z = re.sub(r"\D", "", str(rg))[-5:]
+            if len(z) != 5 or not num(ps):
+                continue
+            if z not in out or pe > out[z][0]:
+                out[z] = (pe, num(ps), num(pr))
+            latest = max(latest, pe)
+    if len(out) < 5000:
+        raise ValueError(f"only {len(out)} zips")
+    LOG["redfin_period"] = latest
+    # drop stale zips (no sales in the last year)
+    cut = str(int(latest[:4]) - 1) + latest[4:]
+    return {z: v[1:] for z, v in out.items() if v[0] >= cut}
+
+
+def load_gazetteer(r):
+    z = zipfile.ZipFile(io.BytesIO(r.content))
+    n = [x for x in z.namelist() if x.endswith(".txt")][0]
+    df = pd.read_csv(z.open(n), sep="\t", dtype=str)
+    df.columns = [c.strip() for c in df.columns]
+    return {str(g).zfill(5): num(a) for g, a in zip(df[col(df, "^GEOID")], df[col(df, "ALAND_SQMI")])}
+
+
 def med(vals):
     vals = [v for v in vals if v]
     return statistics.median(vals) if vals else None
@@ -271,6 +310,10 @@ def main():
         "https://www.dol.gov/sites/dolgov/files/WB/NDCP/NDCP2018-2022.xlsx",
         "https://www.dol.gov/sites/dolgov/files/WB/media/NDCP2022.xlsx"], load_ndcp) or {}
 
+    redfin = first_ok("redfin_ppsf", ["https://redfin-public-data.s3.us-west-2.amazonaws.com/redfin_market_tracker/zip_code_market_tracker.tsv000.gz"],
+                      load_redfin) or {}
+    gaz = first_ok("census_gazetteer", [f"https://www2.census.gov/geo/docs/maps-data/data/gazetteer/{y}_Gazetteer/{y}_Gaz_zcta_national.zip"
+                                        for y in (yr, yr - 1, yr - 2, 2020)], load_gazetteer) or {}
     static = json.loads((STATIC / "states.json").read_text())
     nat_cc = static["childcare_national_infant_center"]
     rows, by_cbsa = [], {}
@@ -342,20 +385,27 @@ def main():
         else:
             cc = nat_cc * svc / 100
         pop = (za[3] if za else None) or 0
+        # what the money buys: price per sq ft (Redfin), homes per square mile (Census)
+        rf = redfin.get(z)
+        ppsf = rf[0] if rf else None
+        if rf:
+            flags |= 64
+        units = za[4] if za and len(za) > 4 else None
+        dens = round(units / gaz[z]) if units and gaz.get(z) else None
         lat, lon = num(g.lat), num(g.lon)
         row = [z, g.place, st, cf, cb if metro else "", round(lat, 3) if lat else None, round(lon, 3) if lon else None,
                int(pop)] + [round(x) for x in rent] + [round(x, -2) for x in home] + [round(pt * 100, 3), round(goods, 1),
-               round(svc, 1), round(cc, -1), flags]
+               round(svc, 1), round(cc, -1), flags, round(ppsf) if ppsf else None, dens]
         rows.append(row)
         if metro and cb:
             by_cbsa.setdefault(cb, []).append(row)
 
     cols = ["zip", "place", "st", "cfips", "cbsa", "lat", "lon", "pop", "r0", "r1", "r2", "r3", "r4",
-            "h1", "h2", "h3", "h4", "h5", "ptax", "goods", "svc", "childcare", "flags"]
+            "h1", "h2", "h3", "h4", "h5", "ptax", "goods", "svc", "childcare", "flags", "ppsf", "density"]
     # metros: population-weighted centroid, median of zips, principal city's county for local taxes
     metros = []
     for cb, rs in by_cbsa.items():
-        pop = sum(r[7] for r in rs)
+        pop = sum(r[7] for r in rs) or len(rs) * 8000
         if pop < 50000:
             continue
         title = titles.get(cb, rs[0][1])
@@ -363,13 +413,16 @@ def main():
         st = title.split(",")[-1].strip().split("-")[0][:2] if "," in title else rs[0][2]
         pc = [r for r in rs if r[1] == city and r[2] == st] or rs
         county = statistics.mode([r[3] for r in pc])
-        wl = sum(r[7] for r in rs) or 1
-        lat = sum((r[5] or 0) * r[7] for r in rs) / wl
-        lon = sum((r[6] or 0) * r[7] for r in rs) / wl
+        wt = [r[7] or 1 for r in rs]
+        wl = sum(wt)
+        lat = sum((r[5] or 0) * w for r, w in zip(rs, wt)) / wl
+        lon = sum((r[6] or 0) * w for r, w in zip(rs, wt)) / wl
         m = ["m" + cb, title, st, county, cb, round(lat, 3), round(lon, 3), pop]
         for i in range(8, 22):
             m.append(round(med([r[i] for r in rs]) or 0, 3 if i == 18 else 1))
         m.append(rs[0][22] & (1 | 2 | 16))
+        m.append(med([r[23] for r in rs]))
+        m.append(med([r[24] for r in rs]))
         m.append(city)
         metros.append(m)
     metros.sort(key=lambda m: -m[7])
