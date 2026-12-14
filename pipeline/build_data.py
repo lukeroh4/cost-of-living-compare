@@ -268,7 +268,7 @@ def load_gazetteer(r):
     n = [x for x in z.namelist() if x.endswith(".txt")][0]
     df = pd.read_csv(z.open(n), sep="\t", dtype=str)
     df.columns = [c.strip() for c in df.columns]
-    return {str(g).zfill(5): num(a) for g, a in zip(df[col(df, "^GEOID")], df[col(df, "ALAND_SQMI")])}
+    return {str(g).strip()[-5:]: num(a) for g, a in zip(df[col(df, "^GEOID")], df[col(df, "ALAND_SQMI")])}
 
 
 def med(vals):
