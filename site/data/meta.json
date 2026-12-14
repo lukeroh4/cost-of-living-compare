@@ -6,12 +6,12 @@
    "note": "https://download.geonames.org/export/zip/US.zip"
   },
   "hud_safmr": {
-   "ok": false,
-   "note": "all urls failed: https://www.huduser.gov/portal/datasets/fmr/fmr2027/fy2027_safmrs.xlsx, https://www.huduser.gov/portal/datasets/fmr/fmr2026/fy2026_safmrs.xlsx, https://www.huduser.gov/portal/datasets/fmr/fmr2025/fy2025_safmrs.xlsx, https://www.huduser.gov/portal/datasets/fmr/fmr2027/fy2027_safmrs_revised.xlsx, https://www.huduser.gov/portal/datasets/fmr/fmr2026/fy2026_safmrs_revised.xlsx, https://www.huduser.gov/portal/datasets/fmr/fmr2025/fy2025_safmrs_revised.xlsx"
+   "ok": true,
+   "note": "https://www.huduser.gov/portal/datasets/fmr/fmr2026/fy2026_safmrs.xlsx"
   },
   "hud_county_fmr": {
-   "ok": false,
-   "note": "all urls failed: https://www.huduser.gov/portal/datasets/fmr/fmr2027/FY27_FMRs.xlsx, https://www.huduser.gov/portal/datasets/fmr/fmr2026/FY26_FMRs.xlsx, https://www.huduser.gov/portal/datasets/fmr/fmr2025/FY25_FMRs.xlsx, https://www.huduser.gov/portal/datasets/fmr/fmr2027/FY27_FMRs_revised.xlsx, https://www.huduser.gov/portal/datasets/fmr/fmr2026/FY26_FMRs_revised.xlsx, https://www.huduser.gov/portal/datasets/fmr/fmr2025/FY25_FMRs_revised.xlsx"
+   "ok": true,
+   "note": "https://www.huduser.gov/portal/datasets/fmr/fmr2027/FY27_FMRs.xlsx"
   },
   "zillow_zori": {
    "ok": true,
@@ -50,16 +50,16 @@
    "note": "https://www2.census.gov/programs-surveys/metro-micro/geographies/reference-files/2023/delineation-files/list1_2023.xlsx"
   },
   "bea_rpp_metro": {
-   "ok": false,
-   "note": "all urls failed: https://apps.bea.gov/regional/zip/MARPP.zip"
+   "ok": true,
+   "note": "https://apps.bea.gov/regional/zip/MARPP.zip"
   },
   "bea_rpp_state": {
-   "ok": false,
-   "note": "all urls failed: https://apps.bea.gov/regional/zip/SARPP.zip"
+   "ok": true,
+   "note": "https://apps.bea.gov/regional/zip/SARPP.zip"
   },
   "dol_childcare": {
    "ok": false,
-   "note": "all urls failed: https://www.dol.gov/sites/dolgov/files/WB/NDCP/NDCP2022.xlsx, https://www.dol.gov/sites/dolgov/files/WB/NDCP/NDCP2018-2022.xlsx, https://www.dol.gov/sites/dolgov/files/WB/media/NDCP2022.xlsx"
+   "note": "all urls failed: https://www.dol.gov/sites/dolgov/files/WB/NDCP2022.xlsx, https://www.dol.gov/sites/dolgov/files/WB/NDCP/NDCP2022.xlsx, https://www.dol.gov/sites/dolgov/files/WB/NDCP/NDCP2018-2022.xlsx, https://www.dol.gov/sites/dolgov/files/WB/media/NDCP2022.xlsx"
   }
  },
  "zillow_month": {
@@ -76,7 +76,7 @@
   "state": "2025"
  },
  "counts": {
-  "zips": 0,
+  "zips": 27996,
   "metros": 0
  }
 }
