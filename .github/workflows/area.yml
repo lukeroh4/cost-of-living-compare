@@ -8,7 +8,7 @@ on:
 permissions:
   contents: write
 
-concurrency: data-commits
+concurrency: area-refresh
 
 jobs:
   build:
