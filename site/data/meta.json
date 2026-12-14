@@ -1,0 +1,82 @@
+{
+ "built": "2026-12-14",
+ "sources": {
+  "geonames_zip": {
+   "ok": true,
+   "note": "https://download.geonames.org/export/zip/US.zip"
+  },
+  "hud_safmr": {
+   "ok": false,
+   "note": "all urls failed: https://www.huduser.gov/portal/datasets/fmr/fmr2027/fy2027_safmrs.xlsx, https://www.huduser.gov/portal/datasets/fmr/fmr2026/fy2026_safmrs.xlsx, https://www.huduser.gov/portal/datasets/fmr/fmr2025/fy2025_safmrs.xlsx, https://www.huduser.gov/portal/datasets/fmr/fmr2027/fy2027_safmrs_revised.xlsx, https://www.huduser.gov/portal/datasets/fmr/fmr2026/fy2026_safmrs_revised.xlsx, https://www.huduser.gov/portal/datasets/fmr/fmr2025/fy2025_safmrs_revised.xlsx"
+  },
+  "hud_county_fmr": {
+   "ok": false,
+   "note": "all urls failed: https://www.huduser.gov/portal/datasets/fmr/fmr2027/FY27_FMRs.xlsx, https://www.huduser.gov/portal/datasets/fmr/fmr2026/FY26_FMRs.xlsx, https://www.huduser.gov/portal/datasets/fmr/fmr2025/FY25_FMRs.xlsx, https://www.huduser.gov/portal/datasets/fmr/fmr2027/FY27_FMRs_revised.xlsx, https://www.huduser.gov/portal/datasets/fmr/fmr2026/FY26_FMRs_revised.xlsx, https://www.huduser.gov/portal/datasets/fmr/fmr2025/FY25_FMRs_revised.xlsx"
+  },
+  "zillow_zori": {
+   "ok": true,
+   "note": "https://files.zillowstatic.com/research/public_csvs/zori/Zip_zori_uc_sfrcondomfr_sm_month.csv"
+  },
+  "zillow_zhvi": {
+   "ok": true,
+   "note": "https://files.zillowstatic.com/research/public_csvs/zhvi/Zip_zhvi_uc_sfrcondo_tier_0.33_0.67_sm_sa_month.csv"
+  },
+  "zillow_zhvi_1br": {
+   "ok": true,
+   "note": "https://files.zillowstatic.com/research/public_csvs/zhvi/Zip_zhvi_bdrmcnt_1_uc_sfrcondo_tier_0.33_0.67_sm_sa_month.csv"
+  },
+  "zillow_zhvi_2br": {
+   "ok": true,
+   "note": "https://files.zillowstatic.com/research/public_csvs/zhvi/Zip_zhvi_bdrmcnt_2_uc_sfrcondo_tier_0.33_0.67_sm_sa_month.csv"
+  },
+  "zillow_zhvi_3br": {
+   "ok": true,
+   "note": "https://files.zillowstatic.com/research/public_csvs/zhvi/Zip_zhvi_bdrmcnt_3_uc_sfrcondo_tier_0.33_0.67_sm_sa_month.csv"
+  },
+  "zillow_zhvi_4br": {
+   "ok": true,
+   "note": "https://files.zillowstatic.com/research/public_csvs/zhvi/Zip_zhvi_bdrmcnt_4_uc_sfrcondo_tier_0.33_0.67_sm_sa_month.csv"
+  },
+  "zillow_zhvi_5br": {
+   "ok": true,
+   "note": "https://files.zillowstatic.com/research/public_csvs/zhvi/Zip_zhvi_bdrmcnt_5_uc_sfrcondo_tier_0.33_0.67_sm_sa_month.csv"
+  },
+  "census_acs": {
+   "ok": false,
+   "note": "ACS API failed"
+  },
+  "census_cbsa": {
+   "ok": true,
+   "note": "https://www2.census.gov/programs-surveys/metro-micro/geographies/reference-files/2023/delineation-files/list1_2023.xlsx"
+  },
+  "bea_rpp_metro": {
+   "ok": false,
+   "note": "all urls failed: https://apps.bea.gov/regional/zip/MARPP.zip"
+  },
+  "bea_rpp_state": {
+   "ok": false,
+   "note": "all urls failed: https://apps.bea.gov/regional/zip/SARPP.zip"
+  },
+  "dol_childcare": {
+   "ok": false,
+   "note": "all urls failed: https://www.dol.gov/sites/dolgov/files/WB/NDCP/NDCP2022.xlsx, https://www.dol.gov/sites/dolgov/files/WB/NDCP/NDCP2018-2022.xlsx, https://www.dol.gov/sites/dolgov/files/WB/media/NDCP2022.xlsx"
+  }
+ },
+ "zillow_month": {
+  "Zip_zori_uc_sfrcondomfr_sm_month.csv": "2026-10-31",
+  "Zip_zhvi_uc_sfrcondo_tier_0.33_0.67_sm_sa_month.csv": "2026-10-31",
+  "Zip_zhvi_bdrmcnt_1_uc_sfrcondo_tier_0.33_0.67_sm_sa_month.csv": "2026-10-31",
+  "Zip_zhvi_bdrmcnt_2_uc_sfrcondo_tier_0.33_0.67_sm_sa_month.csv": "2026-10-31",
+  "Zip_zhvi_bdrmcnt_3_uc_sfrcondo_tier_0.33_0.67_sm_sa_month.csv": "2026-10-31",
+  "Zip_zhvi_bdrmcnt_4_uc_sfrcondo_tier_0.33_0.67_sm_sa_month.csv": "2026-10-31",
+  "Zip_zhvi_bdrmcnt_5_uc_sfrcondo_tier_0.33_0.67_sm_sa_month.csv": "2026-10-31"
+ },
+ "bea_year": {
+  "metro": "2025",
+  "state": "2025"
+ },
+ "counts": {
+  "zips": 0,
+  "metros": 0
+ }
+}
