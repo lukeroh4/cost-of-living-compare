@@ -304,14 +304,10 @@ def main():
     cbsa, titles = cbsa_res if cbsa_res else ({}, {})
     rpp_m = first_ok("bea_rpp_metro", ["https://apps.bea.gov/regional/zip/MARPP.zip"], lambda r: load_bea(r, "metro")) or {}
     rpp_s = first_ok("bea_rpp_state", ["https://apps.bea.gov/regional/zip/SARPP.zip"], lambda r: load_bea(r, "state")) or {}
-    ndcp = first_ok("dol_childcare", [
-        "https://www.dol.gov/sites/dolgov/files/WB/NDCP2022.xlsx",
-        "https://www.dol.gov/sites/dolgov/files/WB/NDCP/NDCP2022.xlsx",
-        "https://www.dol.gov/sites/dolgov/files/WB/NDCP/NDCP2018-2022.xlsx",
-        "https://www.dol.gov/sites/dolgov/files/WB/media/NDCP2022.xlsx"], load_ndcp) or {}
+    ndcp = {}  # dol.gov blocks automated downloads; childcare uses the national average x local service prices
 
-    redfin = first_ok("redfin_ppsf", ["https://redfin-public-data.s3.us-west-2.amazonaws.com/redfin_market_tracker/zip_code_market_tracker.tsv000.gz"],
-                      load_redfin) or {}
+
+    redfin = {}  # Redfin zip files are not publicly downloadable from CI; price per sq ft is estimated in the page
     gaz = first_ok("census_gazetteer", [f"https://www2.census.gov/geo/docs/maps-data/data/gazetteer/{y}_Gazetteer/{y}_Gaz_zcta_national.zip"
                                         for y in (yr, yr - 1, yr - 2, 2020)], load_gazetteer) or {}
     static = json.loads((STATIC / "states.json").read_text())
@@ -358,6 +354,8 @@ def main():
                 flags |= 4 if b == 3 else 0
             else:
                 home.append(allv * mult[b])
+        for b in range(1, 5):  # bedroom series can be noisy in small zips: keep them increasing
+            home[b] = max(home[b], home[b - 1] * 1.05)
         if z in zhvi:
             flags |= 2
         # property tax rate
