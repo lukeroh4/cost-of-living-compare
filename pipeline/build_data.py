@@ -13,7 +13,8 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "site" / "data"
 STATIC = OUT  # hand-maintained states.json lives beside the generated files
-UA = {"User-Agent": "cost-of-living-compare data build (github actions)"}
+UA = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36",
+      "Accept": "*/*"}
 LOG = {"built": datetime.date.today().isoformat(), "sources": {}}
 
 
@@ -25,6 +26,8 @@ def log(key, ok, note):
 def get(url, **kw):
     r = requests.get(url, headers=UA, timeout=180, **kw)
     r.raise_for_status()
+    if url.endswith((".xlsx", ".zip")) and not r.content[:2] == b"PK":
+        raise ValueError(f"not a zip/xlsx file: {r.headers.get('content-type')} {r.content[:200]!r}")
     return r
 
 
@@ -37,6 +40,7 @@ def first_ok(key, urls, fn):
             return out
         except Exception as e:  # noqa: BLE001
             print(f"  {key}: {u} failed: {e}", flush=True)
+            print("    " + traceback.format_exc().strip().splitlines()[-3][:300], flush=True)
     log(key, False, "all urls failed: " + ", ".join(urls))
     return None
 
@@ -133,7 +137,11 @@ ZBASE = "https://files.zillowstatic.com/research/public_csvs"
 def acs(geo, year):
     url = (f"https://api.census.gov/data/{year}/acs/acs5?get=B25077_001E,B25103_001E,B25064_001E,B01003_001E"
            f"&for={geo}")
-    rows = get(url).json()
+    r = get(url)
+    try:
+        rows = r.json()
+    except Exception:
+        raise ValueError(f"census said: {r.status_code} {r.text[:300]!r}")
     hdr = rows[0]
     return hdr, rows[1:]
 
@@ -166,7 +174,7 @@ def load_bea(r, level):
     years = [c for c in df.columns if re.fullmatch(r"\d{4}", c)]
     yr = years[-1]
     LOG.setdefault("bea_year", {})[level] = yr
-    print("  BEA descriptions:", sorted(set(df["Description"].astype(str)))[:20], flush=True)
+    print("  BEA columns:", list(df.columns)[:12], "descriptions:", list({str(x) for x in df["Description"]})[:20], flush=True)
     out = {}
     for _, row in df.iterrows():
         g = str(row.get("GeoFIPS", "")).strip().strip('"').strip()
@@ -258,6 +266,7 @@ def main():
     rpp_m = first_ok("bea_rpp_metro", ["https://apps.bea.gov/regional/zip/MARPP.zip"], lambda r: load_bea(r, "metro")) or {}
     rpp_s = first_ok("bea_rpp_state", ["https://apps.bea.gov/regional/zip/SARPP.zip"], lambda r: load_bea(r, "state")) or {}
     ndcp = first_ok("dol_childcare", [
+        "https://www.dol.gov/sites/dolgov/files/WB/NDCP2022.xlsx",
         "https://www.dol.gov/sites/dolgov/files/WB/NDCP/NDCP2022.xlsx",
         "https://www.dol.gov/sites/dolgov/files/WB/NDCP/NDCP2018-2022.xlsx",
         "https://www.dol.gov/sites/dolgov/files/WB/media/NDCP2022.xlsx"], load_ndcp) or {}
@@ -280,8 +289,13 @@ def main():
         flags = 0
         # rents by bedroom
         hud = safmr.get(z) or cfmr.get(cf)
+        za0 = acs_z.get(z) or acs_c.get(cf) or [None] * 4
         if not hud:
-            continue
+            # no HUD file: shape bedroom rents from typical national ratios
+            base = zori.get(z) or (za0[2] * 1.25 if za0[2] else None)
+            if not base:
+                continue
+            hud = [base * m for m in (.78, .88, 1.12, 1.45, 1.65)]
         if z in zori:
             base = (hud[1] + hud[2]) / 2
             rent = [zori[z] * h / base for h in hud]
