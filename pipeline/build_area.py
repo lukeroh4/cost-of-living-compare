@@ -10,7 +10,7 @@ Run after build_data.py (it reads site/data/metros.json):
 The script is resumable: it keeps what areas.json already has and fills in what's missing,
 biggest metros first, saving as it goes.
 """
-import json, sys, time, datetime, argparse
+import json, sys, time, datetime, argparse, subprocess
 from pathlib import Path
 import requests
 
@@ -33,10 +33,10 @@ AMEN = [  # key, overpass selector, radius
 
 def overpass(lat, lon):
     q = "[out:json][timeout:180];" + "".join(f"{sel}(around:{rad},{lat},{lon});out count;" for _, sel, rad in AMEN)
-    for attempt in range(4):
+    for attempt in range(2):
         url = OVERPASS[attempt % len(OVERPASS)]
         try:
-            r = requests.post(url, data={"data": q}, headers=UA, timeout=240)
+            r = requests.post(url, data={"data": q}, headers=UA, timeout=90)
             if r.status_code in (429, 504):
                 time.sleep(30 * (attempt + 1))
                 continue
@@ -93,32 +93,33 @@ def main():
     rows = sorted(mets["rows"], key=lambda r: -(r[c.index("pop")] or 0))
     path = OUT / "areas.json"
     areas = json.loads(path.read_text()) if path.exists() else {}
-    done = 0
-    for r in rows:
-        if time.time() > stop:
-            print("time limit reached, saving progress", flush=True)
-            break
-        cb, lat, lon = r[c.index("cbsa")], r[c.index("lat")], r[c.index("lon")]
-        cur = areas.get(cb, {})
-        changed = False
-        if "parks" not in cur:
-            o = overpass(lat, lon)
-            if o:
-                cur.update(o)
-                changed = True
-            time.sleep(2)
-        if "sunny" not in cur:
-            w = weather(lat, lon)
-            if w:
-                cur.update(w)
-                changed = True
-            time.sleep(1)
-        if changed:
-            areas[cb] = cur
-            done += 1
-            print(f"  {r[1]}: {cur}", flush=True)
-            if done % 10 == 0:
-                path.write_text(json.dumps(areas, separators=(",", ":")))
+    def save(push=False):
+        path.write_text(json.dumps(areas, separators=(",", ":")))
+        if push:  # commit partial progress so a slow or cancelled run keeps what it got
+            subprocess.run("git add site/data/areas.json && (git diff --cached --quiet || "
+                           "(git commit -qm 'Parks, outdoors and weather: partial' && git pull -q --rebase && git push -q))",
+                           shell=True, cwd=ROOT)
+
+    # pass 1: weather (fast, reliable); pass 2: OpenStreetMap counts (slow)
+    for kind, fn, pause in (("sunny", weather, 1), ("parks", overpass, 2)):
+        done = 0
+        for r in rows:
+            if time.time() > stop:
+                print("time limit reached, saving progress", flush=True)
+                break
+            cb, lat, lon = r[c.index("cbsa")], r[c.index("lat")], r[c.index("lon")]
+            cur = areas.setdefault(cb, {})
+            if kind in cur:
+                continue
+            got = fn(lat, lon)
+            time.sleep(pause)
+            if got:
+                cur.update(got)
+                done += 1
+                print(f"  {kind} {r[1]}: {got}", flush=True)
+                if done % 10 == 0:
+                    save(push=done % 50 == 0)
+        save(push=True)
     path.write_text(json.dumps(areas, separators=(",", ":")))
     have = sum(1 for v in areas.values() if "parks" in v and "sunny" in v)
     print(f"areas complete for {have} of {len(rows)} metros", flush=True)
